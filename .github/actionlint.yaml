@@ -1,0 +1,6 @@
+# ubuntu-26.04 is a valid GitHub-hosted runner, but the actionlint version
+# pinned by taskfiles predates it and rejects the label. Declare it so the
+# label check passes; drop this file once actionlint recognises ubuntu-26.04.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
