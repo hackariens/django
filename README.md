@@ -50,7 +50,7 @@ task create:apps
 ## Create apps
 
 ```sh
-task django:exec
+task exec
 ```
 
 ## Launch

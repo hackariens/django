@@ -18,7 +18,7 @@ vars:
   ENVIRONMENT: '{{.ENVIRONMENT | default "development"}}'
   STACK_NAME: '{{.STACK | default "django"}}'
   FOLDERSQL: '{{.FOLDERSQL | default "database_init"}}'
-  FILESQL: '{{.FILESQL | default "dump.sql"}}'
+  FILESQL: '{{.FILESQL | default "01_django.sql"}}'
   FOLDERLAMPY: '{{.FOLDERLAMPY | default "lampy"}}'
   SERVERNAME: '{{.SERVERNAME | default "django.traefik.me"}}'
   DOCKERCOMPOSEFILE: '{{.DOCKERCOMPOSEFILE | default "docker-compose-lampy.yml"}}'
@@ -62,7 +62,7 @@ tasks:
     cmds:
     - task: default
 
-  django:copysql:
+  copysql:
     desc: "Copie le fichier SQL de dump dans le dossier django"
     silent: true
     cmds:
@@ -72,7 +72,7 @@ tasks:
         DEST_DIR: "{{.FOLDERLAMPY}}/mariadb_init/"
         FORCE: true
 
-  django:getpull-image:
+  getpull-image:
     desc: "Télécharge les images Docker définies dans le docker-compose.yml"
     silent: true
     cmds:
@@ -80,7 +80,7 @@ tasks:
       vars:
         COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
 
-  django:deploy:
+  deploy:
     desc: "Déploie les stacks Docker définies dans les fichiers docker-compose"
     silent: true
     cmds:
@@ -89,7 +89,7 @@ tasks:
         COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
         STACK_NAME: "{{.STACK_NAME}}"
 
-  django:waiting:
+  waiting:
     desc: "Attend que les services soient opérationnels"
     silent: true
     cmds:
@@ -98,7 +98,7 @@ tasks:
         CONTAINERS: "www"
         STACK_NAME: "{{.STACK_NAME}}"
 
-  django:ls:
+  ls:
     desc: "Liste les stacks et services Docker"
     silent: true
     cmds:
@@ -113,7 +113,7 @@ tasks:
     - mkdir -p .docker-cache/pip
     - docker run --rm -u $(id -u):$(id -g) -v $(pwd):/app -v $(pwd)/.docker-cache/pip:/tmp/.cache/pip -e PIP_CACHE_DIR=/tmp/.cache/pip -w /app python:3.11.4 ./install.sh
 
-  django:configure:
+  configure:
     desc: "Configure Django settings (ALLOWED_HOSTS)"
     silent: true
     cmds:
@@ -132,26 +132,27 @@ tasks:
         echo "$SERVER déjà présent dans ALLOWED_HOSTS"
       fi
 
-  django:exec:
+  exec:
     desc: "Exécute une commande dans un conteneur en cours d'exécution"
     silent: true
     cmds:
-    - task: django:copysql
-    - task: django:getpull-image
-    - task: django:deploy
-    - task: django:waiting
-    - task: django:ls
+    - task: copysql
+    - task: getpull-image
+    - task: deploy
+    - task: waiting
+    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
+    - task: ls
 
-  django:bash:
+  shell:
     desc: "Ouvre un shell bash dans le conteneur www"
     silent: true
     cmds:
     - task: docker:stack:shell
       vars:
-        STACK_NAME: "django"
+        STACK_NAME: "{{.PROJECT_NAME}}"
         SERVICE_NAME: "www"
 
-  django:cmd-exec:
+  cmd:
     desc: "Affiche les informations Symfony"
     silent: true
     vars:
@@ -159,7 +160,14 @@ tasks:
     cmds:
     - task: docker:stack:exec
       vars:
-        STACK_NAME: "django"
+        STACK_NAME: "{{.PROJECT_NAME}}"
         SERVICE_NAME: "www"
         COMMAND: "{{.COMMAND}}"
         INTERACTIVE: "{{.INTERACTIVE}}"
+
+  remove:
+    desc: "Remove stack django"
+    cmds:
+    - task: docker:stack:remove
+      vars:
+        STACK_NAME: "{{.PROJECT_NAME}}"
