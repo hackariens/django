@@ -153,7 +153,7 @@ tasks:
         SERVICE_NAME: "www"
 
   cmd:
-    desc: "Affiche les informations Symfony"
+    desc: "Execute a command"
     silent: true
     vars:
       INTERACTIVE: '{{.INTERACTIVE | default "true"}}'
@@ -166,7 +166,7 @@ tasks:
         INTERACTIVE: "{{.INTERACTIVE}}"
 
   remove:
-    desc: "Remove stack django"
+    desc: "Remove stack {{.PROJECT_NAME}}"
     cmds:
     - task: docker:stack:remove
       vars:
