@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "🔍 pre-push: lint"
+task lint:all
+
+if [ -f apps/manage.py ]; then
+  echo "🧪 pre-push: django tests"
+  (cd apps && python manage.py test)
+fi

@@ -3,7 +3,8 @@
   "version": "1.1.0",
   "description": "Templates pour la création d'un nouveau projet django",
   "scripts": {
-    "release": "release-it"
+    "release": "release-it",
+    "prepare": "git config core.hooksPath .githooks && chmod +x .githooks/* 2>/dev/null || true"
   },
   "repository": {
     "type": "git",

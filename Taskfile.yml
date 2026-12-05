@@ -132,6 +132,14 @@ tasks:
         echo "$SERVER déjà présent dans ALLOWED_HOSTS"
       fi
 
+  hooks:install:
+    desc: "Configure Git pour utiliser .githooks/"
+    silent: true
+    cmds:
+    - git config core.hooksPath .githooks
+    - chmod +x .githooks/*
+    - echo "✅ Git hooks installés (.githooks)"
+
   exec:
     desc: "Exécute une commande dans un conteneur en cours d'exécution"
     silent: true
