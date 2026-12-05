@@ -5,10 +5,16 @@ echo "🔍 pre-push: lint"
 task lint:all
 
 if [ -f apps/manage.py ]; then
-  echo "🧪 pre-push: django tests"
-  if [ -x .venv/bin/python ]; then
-    (cd apps && ../.venv/bin/python manage.py test)
+  PY=""
+  if [ -x .venv/bin/python ] && .venv/bin/python -c 'import django' 2>/dev/null; then
+    PY=".venv/bin/python"
+  elif python3 -c 'import django' 2>/dev/null; then
+    PY="python3"
+  fi
+  if [ -n "$PY" ]; then
+    echo "🧪 pre-push: django tests"
+    (cd apps && $PY manage.py test)
   else
-    (cd apps && python manage.py test)
+    echo "⚠️  Django indisponible localement, tests sautés (CI les exécute)"
   fi
 fi
