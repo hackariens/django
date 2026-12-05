@@ -6,5 +6,9 @@ task lint:all
 
 if [ -f apps/manage.py ]; then
   echo "🧪 pre-push: django tests"
-  (cd apps && python manage.py test)
+  if [ -x .venv/bin/python ]; then
+    (cd apps && ../.venv/bin/python manage.py test)
+  else
+    (cd apps && python manage.py test)
+  fi
 fi
