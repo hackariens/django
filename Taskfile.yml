@@ -66,11 +66,7 @@ tasks:
     desc: "Copie le fichier SQL de dump dans le dossier django"
     silent: true
     cmds:
-    - task: utils:file:copy
-      vars:
-        SOURCE_FILE: ./{{.FOLDERSQL}}/{{.FILESQL}}
-        DEST_DIR: "{{.FOLDERLAMPY}}/mariadb_init/"
-        FORCE: true
+    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
 
   getpull-image:
     desc: "Télécharge les images Docker définies dans le docker-compose.yml"
@@ -110,8 +106,11 @@ tasks:
     desc: "Créer une instance pour django"
     silent: true
     cmds:
-    - mkdir -p .docker-cache/pip
-    - docker run --rm -u $(id -u):$(id -g) -v $(pwd):/app -v $(pwd)/.docker-cache/pip:/tmp/.cache/pip -e PIP_CACHE_DIR=/tmp/.cache/pip -w /app python:3.11.4 ./install.sh
+    - |
+      if [ ! -d "apps" ]; then
+        mkdir -p .docker-cache/pip
+        docker run --rm -u $(id -u):$(id -g) -v $(pwd):/app -v $(pwd)/.docker-cache/pip:/tmp/.cache/pip -e PIP_CACHE_DIR=/tmp/.cache/pip -w /app python:3.11.4 ./install.sh
+      fi
 
   configure:
     desc: "Configure Django settings (ALLOWED_HOSTS)"
@@ -148,7 +147,6 @@ tasks:
     - task: getpull-image
     - task: deploy
     - task: waiting
-    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
     - task: ls
 
   shell:
