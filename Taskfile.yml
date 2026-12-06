@@ -14,7 +14,6 @@ includes:
 
 vars:
   # Variables avec valeurs par défaut depuis .env ou valeurs de fallback
-  PROJECT_NAME: '{{.PROJECT_NAME | default "django"}}'
   ENVIRONMENT: '{{.ENVIRONMENT | default "development"}}'
   STACK_NAME: '{{.STACK | default "django"}}'
   FOLDERSQL: '{{.FOLDERSQL | default "database_init"}}'
@@ -24,93 +23,18 @@ vars:
   DOCKERCOMPOSEFILE: '{{.DOCKERCOMPOSEFILE | default "docker-compose-lampy.yml"}}'
 
 tasks:
-  default:
-    desc: "Affiche l'aide et les tâches disponibles"
+  cmd:
+    desc: "Execute a command"
     silent: true
+    vars:
+      INTERACTIVE: '{{.INTERACTIVE | default "true"}}'
     cmds:
-    - echo "🛠️  Collection de Taskfiles pour le développement"
-    - echo ""
-    - echo "Tâches globales disponibles :"
-    - task --list
-    - echo ""
-
-  lint:all:
-    desc: "Exécute tous les linters disponibles"
-    cmds:
-    - task: lint:yml
-      vars:
-        IGNORE_DIR: "taskfiles"
-    - task: lint:md
-      vars:
-        IGNORE_DIR: "taskfiles"
-    - task: lint:action
-    - task: lint:docker
-
-  info:
-    desc: "Affiche les informations du projet avec les variables d'environnement"
-    silent: true
-    cmds:
-    - |
-      export PROJECT_VERSION=$(jq -r .version package.json)
-      echo "🛠️  {{.PROJECT_NAME}} v$PROJECT_VERSION - Collection de Taskfiles"
-      echo "Environnement: {{.ENVIRONMENT}}"
-
-  help:
-    desc: "Affiche l'aide détaillée"
-    aliases: [ h ]
-    silent: true
-    cmds:
-    - task: default
-
-  copysql:
-    desc: "Copie le fichier SQL de dump dans le dossier django"
-    silent: true
-    cmds:
-    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
-
-  getpull-image:
-    desc: "Télécharge les images Docker définies dans le docker-compose.yml"
-    silent: true
-    cmds:
-    - task: docker:images:pull
-      vars:
-        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
-
-  deploy:
-    desc: "Déploie les stacks Docker définies dans les fichiers docker-compose"
-    silent: true
-    cmds:
-    - task: docker:stack:deploy
-      vars:
-        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
-        STACK_NAME: "{{.STACK_NAME}}"
-
-  waiting:
-    desc: "Attend que les services soient opérationnels"
-    silent: true
-    cmds:
-    - task: docker:stack:check:containers:ready
-      vars:
-        CONTAINERS: "www"
-        STACK_NAME: "{{.STACK_NAME}}"
-
-  ls:
-    desc: "Liste les stacks et services Docker"
-    silent: true
-    cmds:
-    - task: docker:stack:services
+    - task: docker:stack:exec
       vars:
         STACK_NAME: "{{.STACK_NAME}}"
-
-  create:apps:
-    desc: "Créer une instance pour django"
-    silent: true
-    cmds:
-    - |
-      if [ ! -d "apps" ]; then
-        mkdir -p .docker-cache/pip
-        docker run --rm -u $(id -u):$(id -g) -v $(pwd):/app -v $(pwd)/.docker-cache/pip:/tmp/.cache/pip -e PIP_CACHE_DIR=/tmp/.cache/pip -w /app python:3.11.4 ./install.sh
-      fi
+        SERVICE_NAME: "www"
+        COMMAND: "{{.COMMAND}}"
+        INTERACTIVE: "{{.INTERACTIVE}}"
 
   configure:
     desc: "Configure Django settings (ALLOWED_HOSTS)"
@@ -131,13 +55,40 @@ tasks:
         echo "$SERVER déjà présent dans ALLOWED_HOSTS"
       fi
 
-  hooks:install:
-    desc: "Configure Git pour utiliser .githooks/"
+  copysql:
+    desc: "Copie le fichier SQL de dump dans le dossier django"
     silent: true
     cmds:
-    - git config core.hooksPath .githooks
-    - chmod +x .githooks/*
-    - echo "✅ Git hooks installés (.githooks)"
+    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
+
+  create:apps:
+    desc: "Créer une instance pour django"
+    silent: true
+    cmds:
+    - |
+      if [ ! -d "apps" ]; then
+        mkdir -p .docker-cache/pip
+        docker run --rm -u $(id -u):$(id -g) -v $(pwd):/app -v $(pwd)/.docker-cache/pip:/tmp/.cache/pip -e PIP_CACHE_DIR=/tmp/.cache/pip -w /app python:3.11.4 ./install.sh
+      fi
+
+  default:
+    desc: "Affiche l'aide et les tâches disponibles"
+    silent: true
+    cmds:
+    - echo "🛠️  Collection de Taskfiles pour le développement"
+    - echo ""
+    - echo "Tâches globales disponibles :"
+    - task --list
+    - echo ""
+
+  deploy:
+    desc: "Déploie les stacks Docker définies dans les fichiers docker-compose"
+    silent: true
+    cmds:
+    - task: docker:stack:deploy
+      vars:
+        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
+        STACK_NAME: "{{.STACK_NAME}}"
 
   exec:
     desc: "Exécute une commande dans un conteneur en cours d'exécution"
@@ -149,31 +100,79 @@ tasks:
     - task: waiting
     - task: ls
 
+  getpull-image:
+    desc: "Télécharge les images Docker définies dans le docker-compose.yml"
+    silent: true
+    cmds:
+    - task: docker:images:pull
+      vars:
+        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
+
+  help:
+    desc: "Affiche l'aide détaillée"
+    aliases: [ h ]
+    silent: true
+    cmds:
+    - task: default
+
+  hooks:install:
+    desc: "Configure Git pour utiliser .githooks/"
+    silent: true
+    cmds:
+    - git config core.hooksPath .githooks
+    - chmod +x .githooks/*
+    - echo "✅ Git hooks installés (.githooks)"
+
+  info:
+    desc: "Affiche les informations du projet avec les variables d'environnement"
+    silent: true
+    cmds:
+    - |
+      export PROJECT_VERSION=$(jq -r .version package.json)
+      echo "🛠️  {{.STACK_NAME}} v$PROJECT_VERSION - Collection de Taskfiles"
+      echo "Environnement: {{.ENVIRONMENT}}"
+
+  lint:all:
+    desc: "Exécute tous les linters disponibles"
+    cmds:
+    - task: lint:yml
+      vars:
+        IGNORE_DIR: "taskfiles"
+    - task: lint:md
+      vars:
+        IGNORE_DIR: "taskfiles"
+    - task: lint:action
+    - task: lint:docker
+
+  ls:
+    desc: "Liste les stacks et services Docker"
+    silent: true
+    cmds:
+    - task: docker:stack:services
+      vars:
+        STACK_NAME: "{{.STACK_NAME}}"
+
+  remove:
+    desc: "Remove stack {{.STACK_NAME}}"
+    cmds:
+    - task: docker:stack:remove
+      vars:
+        STACK_NAME: "{{.STACK_NAME}}"
+
   shell:
     desc: "Ouvre un shell bash dans le conteneur www"
     silent: true
     cmds:
     - task: docker:stack:shell
       vars:
-        STACK_NAME: "{{.PROJECT_NAME}}"
+        STACK_NAME: "{{.STACK_NAME}}"
         SERVICE_NAME: "www"
 
-  cmd:
-    desc: "Execute a command"
+  waiting:
+    desc: "Attend que les services soient opérationnels"
     silent: true
-    vars:
-      INTERACTIVE: '{{.INTERACTIVE | default "true"}}'
     cmds:
-    - task: docker:stack:exec
+    - task: docker:stack:check:containers:ready
       vars:
-        STACK_NAME: "{{.PROJECT_NAME}}"
-        SERVICE_NAME: "www"
-        COMMAND: "{{.COMMAND}}"
-        INTERACTIVE: "{{.INTERACTIVE}}"
-
-  remove:
-    desc: "Remove stack {{.PROJECT_NAME}}"
-    cmds:
-    - task: docker:stack:remove
-      vars:
-        STACK_NAME: "{{.PROJECT_NAME}}"
+        CONTAINERS: "www"
+        STACK_NAME: "{{.STACK_NAME}}"
