@@ -160,7 +160,7 @@ tasks:
         STACK_NAME: "{{.STACK_NAME}}"
 
   shell:
-    desc: "Ouvre un shell bash dans le conteneur www"
+    desc: "Ouvre un shell shell dans le conteneur www"
     silent: true
     cmds:
     - task: docker:stack:shell
