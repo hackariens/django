@@ -1,6 +1,6 @@
 # Welcome to @hackariens/django 👋
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue.svg?cacheSeconds=2592000)
+![Version](https://img.shields.io/github/v/tag/hackariens/django)
 ![Documentation](https://img.shields.io/badge/documentation-yes-brightgreen.svg)
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/hackariens/django/graphs/commit-activity)
 ![Continuous Integration](https://github.com/hackariens/django/actions/workflows/ci.yml/badge.svg?branch=develop)
